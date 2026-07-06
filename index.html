@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>My Daily Dashboard</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #f5f4f0; color: #1a1a18; min-height: 100vh; padding: 1.5rem; }
+  h1 { font-size: 22px; font-weight: 500; margin-bottom: 1.5rem; }
+  .top-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 1.25rem; }
+  .metric { background: #eeecea; border-radius: 8px; padding: 1rem; }
+  .metric-label { font-size: 12px; color: #888; margin-bottom: 4px; }
+  .metric-value { font-size: 22px; font-weight: 500; }
+  .metric-sub { font-size: 12px; color: #666; margin-top: 2px; }
+  .big-progress { margin-bottom: 1.25rem; }
+  .big-progress-label { font-size: 13px; color: #555; display: flex; justify-content: space-between; margin-bottom: 6px; }
+  .bar-wrap { height: 10px; background: #e0deda; border-radius: 5px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 5px; background: #3b82f6; transition: width 0.4s; }
+  .section { background: #fff; border: 0.5px solid #ddd; border-radius: 12px; padding: 1rem 1.25rem; margin-bottom: 1rem; }
+  .section-title { font-size: 13px; font-weight: 500; color: #666; margin-bottom: 1rem; display: flex; align-items: center; gap: 6px; }
+  .quote-box { background: #f0f4ff; border-left: 3px solid #3b82f6; padding: 0.9rem 1rem; margin-bottom: 1rem; }
+  .quote-text { font-size: 14px; font-style: italic; line-height: 1.7; color: #222; }
+  .quote-author { font-size: 12px; color: #888; margin-top: 6px; }
+  .quote-input-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .quote-input-row input { flex: 1; min-width: 120px; padding: 7px 10px; border: 0.5px solid #ccc; border-radius: 6px; font-size: 13px; }
+  .quote-input-row button { padding: 7px 14px; border: 0.5px solid #bbb; border-radius: 6px; background: #fff; font-size: 13px; cursor: pointer; }
+  .quote-input-row button:hover { background: #f5f4f0; }
+  .habit-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 0.5px solid #eee; }
+  .habit-row:last-child { border-bottom: none; }
+  .check { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid #bbb; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; font-size: 13px; transition: all 0.15s; }
+  .check.done { background: #dcfce7; border-color: #86efac; color: #16a34a; }
+  .habit-name { flex: 1; font-size: 14px; }
+  .habit-name.done { color: #aaa; text-decoration: line-through; }
+  .edit-btn { font-size: 12px; color: #aaa; cursor: pointer; padding: 2px 7px; border-radius: 5px; border: 0.5px solid transparent; }
+  .edit-btn:hover { border-color: #ccc; background: #f5f4f0; }
+  .edit-input { flex: 1; padding: 5px 8px; border: 0.5px solid #ccc; border-radius: 6px; font-size: 13px; }
+  .add-row { display: flex; gap: 8px; margin-top: 12px; }
+  .add-row input { flex: 1; padding: 7px 10px; border: 0.5px solid #ccc; border-radius: 6px; font-size: 13px; }
+  .add-row button { padding: 7px 14px; border: 0.5px solid #bbb; border-radius: 6px; background: #fff; font-size: 13px; cursor: pointer; }
+  .add-row button:hover { background: #f5f4f0; }
+  .summary-line { font-size: 12px; color: #aaa; margin-top: 10px; }
+  .goal-row { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .goal-row:last-child { margin-bottom: 0; }
+  .goal-label { font-size: 13px; min-width: 130px; }
+  .goal-bar-wrap { flex: 1; height: 6px; background: #e0deda; border-radius: 3px; overflow: hidden; }
+  .goal-bar { height: 100%; border-radius: 3px; background: #3b82f6; transition: width 0.3s; }
+  .goal-pct { font-size: 12px; color: #aaa; min-width: 34px; text-align: right; }
+  .goal-input-row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .goal-input-row input { padding: 6px 9px; border: 0.5px solid #ccc; border-radius: 6px; font-size: 13px; }
+  .goal-input-row button { padding: 6px 14px; border: 0.5px solid #bbb; border-radius: 6px; background: #fff; font-size: 13px; cursor: pointer; }
+  .goal-input-row button:hover { background: #f5f4f0; }
+  .save-notice { font-size: 11px; color: #aaa; text-align: right; margin-top: 1rem; }
+  .streak-row { display: flex; align-items: center; gap: 6px; }
+</style>
+</head>
+<body>
+
+<h1>My daily dashboard</h1>
+
+<div class="top-row">
+  <div class="metric">
+    <div class="metric-label">Today</div>
+    <div class="metric-value" id="day-name">—</div>
+    <div class="metric-sub" id="full-date">—</div>
+  </div>
+  <div class="metric">
+    <div class="metric-label">Habits done</div>
+    <div class="metric-value"><span id="done-count">0</span><span style="font-size:13px;color:#aaa"> / <span id="total-count">0</span></span></div>
+    <div class="metric-sub">today</div>
+  </div>
+  <div class="metric">
+    <div class="metric-label">Completion</div>
+    <div class="metric-value" id="pct-display">0%</div>
+    <div class="metric-sub">of daily habits</div>
+  </div>
+  <div class="metric">
+    <div class="metric-label">Day streak</div>
+    <div class="metric-value" id="streak-val">1</div>
+    <div class="metric-sub">days in a row</div>
+  </div>
+</div>
+
+<div class="big-progress">
+  <div class="big-progress-label">
+    <span>Daily progress</span>
+    <span id="big-pct-label">0%</span>
+  </div>
+  <div class="bar-wrap">
+    <div class="bar-fill" id="big-bar" style="width:0%"></div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-title">&#10084; Motivational quote</div>
+  <div class="quote-box">
+    <div class="quote-text" id="quote-text"></div>
+    <div class="quote-author" id="quote-author"></div>
+  </div>
+  <div class="quote-input-row">
+    <input type="text" id="custom-quote" placeholder="Write your own quote..." />
+    <input type="text" id="custom-author" placeholder="— Author" style="max-width:140px;" />
+    <button onclick="setCustomQuote()">Set</button>
+    <button onclick="nextQuote()">Shuffle</button>
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-title">&#10003; Daily habits</div>
+  <div id="habit-list"></div>
+  <div class="add-row">
+    <input type="text" id="new-habit" placeholder="Add a new habit..." onkeydown="if(event.key==='Enter')addHabit()" />
+    <button onclick="addHabit()">Add</button>
+  </div>
+  <div class="summary-line" id="summary-line">0 of 0 habits completed</div>
+</div>
+
+<div class="section">
+  <div class="section-title">&#9657; Weekly goals</div>
+  <div id="goals-list"></div>
+  <div class="goal-input-row">
+    <input type="text" id="new-goal-name" placeholder="Goal name..." style="flex:1;min-width:100px;" />
+    <input type="number" id="new-goal-pct" placeholder="%" min="0" max="100" style="width:60px;" />
+    <button onclick="addGoal()">Add goal</button>
+  </div>
+</div>
+
+<div class="save-notice" id="save-notice">All changes saved automatically in your browser.</div>
+
+<script>
+const STORAGE_KEY = "kash-dashboard-v1";
+const TODAY = new Date().toISOString().slice(0,10);
+
+const defaultQuotes = [
+  {text:"The secret of getting ahead is getting started.",author:"Mark Twain"},
+  {text:"Every expert was once a beginner.",author:"Helen Hayes"},
+  {text:"Small steps every day lead to big results.",author:"Unknown"},
+  {text:"Do something today that your future self will thank you for.",author:"Sean Patrick Flanery"},
+  {text:"Progress, not perfection.",author:"Unknown"},
+  {text:"Learning is not attained by chance — it must be sought with ardor.",author:"Abigail Adams"},
+  {text:"The best time to start was yesterday. The next best time is now.",author:"Unknown"}
+];
+
+const defaultHabits = [
+  "Morning walk or exercise",
+  "1 hour of learning Claude",
+  "Read for 20 minutes",
+  "Drink 8 glasses of water"
+];
+
+const defaultGoals = [
+  {name:"Claude learning", pct:14},
+  {name:"Build artifacts", pct:10},
+  {name:"Exercise", pct:60},
+  {name:"Reading", pct:40}
+];
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch(e) {}
+  return null;
+}
+
+function saveData() {
+  const data = {
+    habits: state.habits,
+    goals: state.goals,
+    customQuote: state.customQuote,
+    qIdx: state.qIdx,
+    streak: state.streak,
+    lastDate: state.lastDate
+  };
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    document.getElementById("save-notice").textContent = "Saved at " + new Date().toLocaleTimeString();
+  } catch(e) {}
+}
+
+function buildInitialState() {
+  const saved = loadData();
+  if (saved) {
+    if (saved.lastDate !== TODAY) {
+      saved.habits = saved.habits.map(h => ({...h, done: false}));
+      if (saved.lastDate) {
+        const yesterday = new Date();
+        yesterday.setDate(yesterday.getDate() - 1);
+        const yStr = yesterday.toISOString().slice(0,10);
+        saved.streak = saved.lastDate === yStr ? (saved.streak || 1) + 1 : 1;
+      }
+      saved.lastDate = TODAY;
+    }
+    return saved;
+  }
+  return {
+    habits: defaultHabits.map(n => ({name:n, done:false})),
+    goals: defaultGoals,
+    customQuote: null,
+    qIdx: new Date().getDay() % defaultQuotes.length,
+    streak: 1,
+    lastDate: TODAY
+  };
+}
+
+const state = buildInitialState();
+
+const d = new Date();
+const dayNames = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+document.getElementById("day-name").textContent = dayNames[d.getDay()];
+document.getElementById("full-date").textContent = d.getDate() + " " + months[d.getMonth()] + " " + d.getFullYear();
+document.getElementById("streak-val").textContent = state.streak;
+
+function showQuote() {
+  if (state.customQuote) {
+    document.getElementById("quote-text").textContent = "\u201c" + state.customQuote.text + "\u201d";
+    document.getElementById("quote-author").textContent = state.customQuote.author ? "\u2014 " + state.customQuote.author : "";
+  } else {
+    const q = defaultQuotes[state.qIdx];
+    document.getElementById("quote-text").textContent = "\u201c" + q.text + "\u201d";
+    document.getElementById("quote-author").textContent = "\u2014 " + q.author;
+  }
+}
+function nextQuote() {
+  state.customQuote = null;
+  state.qIdx = (state.qIdx + 1) % defaultQuotes.length;
+  showQuote(); saveData();
+}
+function setCustomQuote() {
+  const t = document.getElementById("custom-quote").value.trim();
+  const a = document.getElementById("custom-author").value.trim();
+  if (!t) return;
+  state.customQuote = {text:t, author:a};
+  document.getElementById("custom-quote").value = "";
+  document.getElementById("custom-author").value = "";
+  showQuote(); saveData();
+}
+showQuote();
+
+function updateStats() {
+  const done = state.habits.filter(h => h.done).length;
+  const total = state.habits.length;
+  const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+  document.getElementById("done-count").textContent = done;
+  document.getElementById("total-count").textContent = total;
+  document.getElementById("pct-display").textContent = pct + "%";
+  document.getElementById("big-bar").style.width = pct + "%";
+  document.getElementById("big-pct-label").textContent = pct + "%";
+  document.getElementById("summary-line").textContent = done + " of " + total + " habits completed today";
+}
+
+function renderHabits() {
+  const list = document.getElementById("habit-list");
+  list.innerHTML = "";
+  state.habits.forEach((h, i) => {
+    const row = document.createElement("div");
+    row.className = "habit-row";
+    if (h.editing) {
+      row.innerHTML = '<input class="edit-input" type="text" id="ei-'+i+'" value="'+h.name.replace(/"/g,'&quot;')+'" onkeydown="if(event.key===\'Enter\')saveEdit('+i+')" /><button class="edit-btn" onclick="saveEdit('+i+')">Save</button><button class="edit-btn" onclick="deleteHabit('+i+')" style="color:#dc2626">Delete</button>';
+      setTimeout(() => { const el = document.getElementById("ei-"+i); if(el) el.focus(); }, 30);
+    } else {
+      row.innerHTML = '<div class="check '+(h.done?"done":"")+'" onclick="toggleHabit('+i+')">'+(h.done?"&#10003;":"")+'</div><span class="habit-name '+(h.done?"done":"")+'">'+h.name+'</span><span class="edit-btn" onclick="editHabit('+i+')" title="Edit">&#9998;</span>';
+    }
+    list.appendChild(row);
+  });
+  updateStats();
+}
+
+function toggleHabit(i) { state.habits[i].done = !state.habits[i].done; renderHabits(); saveData(); }
+function editHabit(i) { state.habits[i].editing = true; renderHabits(); }
+function saveEdit(i) {
+  const val = document.getElementById("ei-"+i).value.trim();
+  if (val) state.habits[i].name = val;
+  state.habits[i].editing = false;
+  renderHabits(); saveData();
+}
+function deleteHabit(i) { state.habits.splice(i,1); renderHabits(); saveData(); }
+function addHabit() {
+  const input = document.getElementById("new-habit");
+  const val = input.value.trim();
+  if (!val) return;
+  state.habits.push({name:val, done:false, editing:false});
+  input.value = "";
+  renderHabits(); saveData();
+}
+renderHabits();
+
+function renderGoals() {
+  const list = document.getElementById("goals-list");
+  list.innerHTML = "";
+  state.goals.forEach((g, i) => {
+    const row = document.createElement("div");
+    row.className = "goal-row";
+    row.innerHTML = '<div class="goal-label">'+g.name+'</div><div class="goal-bar-wrap"><div class="goal-bar" style="width:'+g.pct+'%"></div></div><input type="number" min="0" max="100" value="'+g.pct+'" style="width:54px;padding:4px 6px;border:0.5px solid #ccc;border-radius:5px;font-size:12px;" onchange="updateGoal('+i+',this.value)" /><span class="edit-btn" onclick="deleteGoal('+i+')" style="color:#dc2626" title="Remove">&#10005;</span>';
+    list.appendChild(row);
+  });
+}
+function updateGoal(i, val) {
+  state.goals[i].pct = Math.min(100, Math.max(0, parseInt(val)||0));
+  renderGoals(); saveData();
+}
+function deleteGoal(i) { state.goals.splice(i,1); renderGoals(); saveData(); }
+function addGoal() {
+  const name = document.getElementById("new-goal-name").value.trim();
+  const pct = parseInt(document.getElementById("new-goal-pct").value)||0;
+  if (!name) return;
+  state.goals.push({name, pct:Math.min(100,Math.max(0,pct))});
+  document.getElementById("new-goal-name").value = "";
+  document.getElementById("new-goal-pct").value = "";
+  renderGoals(); saveData();
+}
+renderGoals();
+saveData();
+</script>
+</body>
+</html>
